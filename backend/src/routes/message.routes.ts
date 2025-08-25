@@ -9,7 +9,7 @@ import {
 } from "../controllers/message.controller";
 import { messagesValidator } from "../validators/messages.validator";
 import { upload } from "../middlewares/multer.middlwares";
-
+import { markMessageAsSeen } from "../controllers/message.controller";
 const router = Router();
 
 // verify the jwt token with the verifyJWT middleware for all comming request at this route
@@ -30,5 +30,12 @@ router
 router
   .route("/:messageId")
   .delete(mongoIdPathValidator("messageId"), validate, deleteMessage);
+
+  router.patch(
+  "/seen/:messageId",
+  mongoIdPathValidator("messageId"),
+  validate,
+  markMessageAsSeen
+);
 
 export default router;

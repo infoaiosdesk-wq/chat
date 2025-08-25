@@ -10,4 +10,5 @@ export enum ChatEventEnum {
   SOCKET_ERROR_EVENT = "socketError",
   START_TYPING_EVENT = "startTyping",
   STOP_TYPING_EVENT = "stopTyping",
+   MESSAGE_SEEN_EVENT = "message:seen",
 }

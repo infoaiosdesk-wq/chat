@@ -2,6 +2,7 @@ import { RefObject, useRef } from "react";
 import { BiCoffee, BsFillChatRightTextFill } from "../assets";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+// import angle-small-right(1) from 
 
 export default function Register() {
   const emailRef = useRef();
@@ -79,6 +80,7 @@ export default function Register() {
               className="w-full p-4 rounded-full transition-transform focus:outline-none 
               text-white bg-secondary font-helvetica text-sm mb-16 py-3"
             >
+              <img src="" />
               Sign Up
             </button>
           </div>

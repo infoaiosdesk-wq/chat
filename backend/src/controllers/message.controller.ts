@@ -6,7 +6,7 @@ import {
   NotFoundError,
 } from "../core/ApiError";
 import { SuccessMsgResponse, SuccessResponse } from "../core/ApiResponse";
-import { Request, Response } from "express";
+import { Response } from "express";
 import { Types } from "mongoose";
 import chatRepo from "../database/repositories/chatRepo";
 import messageRepo from "../database/repositories/messageRepo";
@@ -18,61 +18,56 @@ import {
 } from "../helpers/utils";
 import { emitSocketEvent } from "../socket";
 import { ChatEventEnum } from "../constants";
-import Chat from "../database/model/Chat";
 
 export const getAllMessages = asyncHandler(
   async (req: ProtectedRequest, res: Response) => {
     const { chatId } = req.params;
     const currentUser = req.user;
 
-    // retrieve the chat of corresponding chatId
     const selectedChat = await chatRepo.getChatByChatId(
       new Types.ObjectId(chatId)
     );
 
-    // if not chat found throw an error
     if (!selectedChat) {
-      throw new NotFoundError("no chat found to retrieve messages");
+      throw new NotFoundError("No chat found to retrieve messages");
     }
 
-    // check for existance of current user in the chats
-    if (selectedChat.participants?.includes(currentUser?._id)) {
-      throw new AuthFailureError("you don't own the chat !");
+    // Corrected logic: if user NOT in participants, throw error
+    if (!selectedChat.participants?.some(
+      (participantId) => participantId.toString() === currentUser?._id.toString()
+    )) {
+      throw new AuthFailureError("You don't own the chat!");
     }
 
-    // get all the messages in aggreated form
     const messages = await messageRepo.getAllMessagesAggregated(
       new Types.ObjectId(chatId)
     );
 
     if (!messages) {
-      throw new InternalError("error while retrieving messages");
+      throw new InternalError("Error while retrieving messages");
     }
 
-    return new SuccessResponse(
-      "messages retrieved successfully",
-      messages
-    ).send(res);
+    return new SuccessResponse("Messages retrieved successfully", messages).send(res);
   }
 );
 
-// send a message
 export const sendMessage = asyncHandler(
   async (req: ProtectedRequest, res: Response) => {
     const { content } = req.body;
     const { chatId } = req.params;
 
     const currentUserId = req.user?._id;
-    const files = (req.files as { attachments?: Express.Multer.File[] }) || {
-      attachments: [],
-    };
 
     if (!chatId) {
-      throw new BadRequestError("no chat  id provided");
+      throw new BadRequestError("No chat id provided");
     }
 
-    if (!content && !files.attachments?.length) {
-      throw new BadRequestError("no content provided");
+    // Support for optional attachments array (Multer)
+    const files = (req.files as { attachments?: Express.Multer.File[] }) || {};
+    const attachments = files.attachments || [];
+
+    if (!content && attachments.length === 0) {
+      throw new BadRequestError("No content or attachments provided");
     }
 
     const selectedChat = await chatRepo.getChatByChatId(
@@ -80,20 +75,14 @@ export const sendMessage = asyncHandler(
     );
 
     if (!selectedChat) {
-      throw new NotFoundError("No  chat found");
+      throw new NotFoundError("No chat found");
     }
 
-    // hold the files sent by user and creating url to access to it
-    const attachmentFiles: { url: string; localPath: string }[] = [];
+    const attachmentFiles = attachments.map((attachment) => ({
+      url: getStaticFilePath(attachment.filename),
+      localPath: getLocalFilePath(attachment.filename),
+    }));
 
-    files.attachments?.forEach((attachment) => {
-      attachmentFiles.push({
-        url: getStaticFilePath(attachment.filename),
-        localPath: getLocalFilePath(attachment.filename),
-      });
-    });
-
-    // create a new message with attachmentsFiles
     const message = await messageRepo.createMessage(
       new Types.ObjectId(currentUserId),
       new Types.ObjectId(chatId),
@@ -101,23 +90,17 @@ export const sendMessage = asyncHandler(
       attachmentFiles
     );
 
-    // updating the last message of the chat
-    const updatedChat = await chatRepo.updateChatFields(
-      new Types.ObjectId(chatId),
-      { lastMessage: message._id }
-    );
+    await chatRepo.updateChatFields(new Types.ObjectId(chatId), {
+      lastMessage: message._id,
+    });
 
-    // structure the message
-    const structuredMessage = await messageRepo.getStructuredMessages(
-      message._id
-    );
+    const structuredMessage = await messageRepo.getStructuredMessages(message._id);
 
     if (!structuredMessage.length) {
-      throw new InternalError("error creating message: " + message._id);
+      throw new InternalError("Error creating message: " + message._id);
     }
 
-    // emit socket event to all user to receive current messsage
-    updatedChat.participants.forEach((participantId: Types.ObjectId) => {
+    selectedChat.participants.forEach((participantId: Types.ObjectId) => {
       if (participantId.toString() === currentUserId.toString()) return;
 
       emitSocketEvent(
@@ -128,81 +111,68 @@ export const sendMessage = asyncHandler(
       );
     });
 
-    return new SuccessResponse(
-      "message sent successfully",
-      structuredMessage[0]
-    ).send(res);
+    return new SuccessResponse("Message sent successfully", structuredMessage[0]).send(res);
   }
 );
 
-// delete message
 export const deleteMessage = asyncHandler(
   async (req: ProtectedRequest, res: Response) => {
     const { messageId } = req.params;
     const currentUserId = req.user?._id;
 
     if (!messageId) {
-      throw new BadRequestError("no message id provided");
+      throw new BadRequestError("No message id provided");
     }
 
     const existingMessage = await messageRepo.getMessageById(
       new Types.ObjectId(messageId)
     );
 
-    if (!existingMessage)
-      throw new BadRequestError("invalid message id, message not found");
+    if (!existingMessage) {
+      throw new BadRequestError("Invalid message id, message not found");
+    }
 
-    // fetch the existing chat
-    const existingChat = await chatRepo.getChatByChatId(existingMessage?.chat);
+    const existingChat = await chatRepo.getChatByChatId(existingMessage.chat);
 
-    if (!existingChat)
+    if (!existingChat) {
       throw new InternalError("Internal Error: chat not found");
+    }
 
-    // if the existing chat participants includes the current userId
     if (
-      !existingChat?.participants?.some(
+      !existingChat.participants.some(
         (participantId) => participantId.toString() === currentUserId.toString()
       )
     ) {
-      throw new AuthFailureError("you don't own the message");
+      throw new AuthFailureError("You don't own the message");
     }
 
-    // check if for currentUserId presence in the message sender
-    if (!(existingMessage.sender.toString() === currentUserId.toString()))
-      throw new AuthFailureError("you don't own the message ");
+    if (existingMessage.sender.toString() !== currentUserId.toString()) {
+      throw new AuthFailureError("You don't own the message");
+    }
 
-    // delete the attachments of the message from the local folder
-    if (
-      existingMessage &&
-      existingMessage.attachments &&
-      existingMessage.attachments.length > 0
-    ) {
+    if (existingMessage.attachments?.length) {
       existingMessage.attachments.forEach(({ localPath }) => {
         removeLocalFile(localPath);
       });
     }
 
-    // delete the message from database
     const deletedMsg = await messageRepo.deleteMessageById(existingMessage._id);
 
-    if (!deletedMsg)
+    if (!deletedMsg) {
       throw new InternalError("Internal Error: Couldn't delete message");
+    }
 
-    // update the last message of the chat
-    let lastMessage: any;
+    // Update last message if needed
     if (
-      existingChat?.lastMessage?.toString() === existingMessage._id.toString()
+      existingChat.lastMessage?.toString() === existingMessage._id.toString()
     ) {
-      lastMessage = await messageRepo.getLastMessage(existingChat._id);
+      const lastMessage = await messageRepo.getLastMessage(existingChat._id);
 
       await chatRepo.updateChatFields(existingChat._id, {
-        $set: {
-          lastMessage: lastMessage?._id,
-        },
+        lastMessage: lastMessage?._id || null,
       });
     }
 
-    // emit delete message event to all users
     existingChat.participants.forEach((participantId: Types.ObjectId) => {
       if (participantId.toString() === currentUserId.toString()) return;
 
@@ -212,11 +182,54 @@ export const deleteMessage = asyncHandler(
         ChatEventEnum.MESSAGE_DELETE_EVENT,
         {
           messageId: existingMessage._id,
-          // chatLastMessage: lastMessage.content || "attachment",
         }
       );
     });
 
-    return new SuccessMsgResponse("message deleted successfully").send(res);
+    return new SuccessMsgResponse("Message deleted successfully").send(res);
   }
 );
+
+export const markMessageAsSeen = asyncHandler(
+  async (req: ProtectedRequest, res: Response) => {
+    const { messageId } = req.params;
+    const userId = req.user?._id;
+
+    if (!messageId) {
+      throw new BadRequestError("No message id provided");
+    }
+
+    const message = await messageRepo.getMessageById(new Types.ObjectId(messageId));
+    if (!message) {
+      throw new NotFoundError("Message not found");
+    }
+
+    const hasSeen = message.seenBy.some(
+      (seenUserId) => seenUserId.toString() === userId.toString()
+    );
+
+    if (!hasSeen) {
+      // ✅ अब .save() की जगह repo का update function use होगा
+      await messageRepo.updateMessageFields(
+        new Types.ObjectId(messageId),
+        { $addToSet: { seenBy: userId } }
+      );
+
+      if (message.sender.toString() !== userId.toString()) {
+        emitSocketEvent(
+          req,
+          message.sender.toString(),
+          ChatEventEnum.MESSAGE_SEEN_EVENT,
+          {
+            messageId: message._id,
+            seenBy: userId,
+          }
+        );
+      }
+    }
+
+    return new SuccessMsgResponse("Message marked as seen").send(res);
+  }
+);
+
+

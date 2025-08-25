@@ -5,6 +5,7 @@ export const DOCUMENT_NAME = "Message";
 export default interface Message {
   _id: Types.ObjectId;
   sender: Types.ObjectId;
+seenBy: Types.ObjectId[]; 
   content?: string;
   attachments?: {
     url: string;
@@ -22,6 +23,12 @@ const schema = new Schema<Message>({
     ref: "User",
     required: true,
   },
+  seenBy: {
+  type: [Schema.Types.ObjectId],
+  ref: "User",
+  default: [],
+},
+
 
   content: {
     type: Schema.Types.String,
@@ -59,6 +66,7 @@ const schema = new Schema<Message>({
     type: Schema.Types.Date,
     default: Date.now,
   },
+  
 });
 
 export const MessageModel = model<Message>(DOCUMENT_NAME, schema);

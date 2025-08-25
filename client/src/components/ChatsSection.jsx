@@ -129,17 +129,27 @@ const MessageCont = ({ isOwnMessage, isGroupChat, message }) => {
             {message.content}
           </p>
 
-          <div className="flex items-center gap-1 text-xs text-slate-500 absolute bottom-0 right-3 ">
-            {/* <span>
-              <LuClock3 />  
-            </span> */}
-            <span className="text-[10px]">
-              {moment(message.createdAt)
-                .add("TIME_ZONE", "hours")
-                .fromNow(true)}{" "}
-              ago
-            </span>
-          </div>
+      <div className="flex items-center gap-1 text-xs text-slate-500 absolute bottom-0 right-3">
+  <span className="text-[10px]">
+    {moment(message.createdAt).fromNow(true)} ago
+  </span>
+
+  {/* ✅ सिर्फ अपनी messages पर ticks */}
+  {isOwnMessage && (
+    <span className="ml-1 text-[12px] flex items-center">
+      {message.status === "sent" && (
+        <BsCheck className="text-gray-400" />
+      )}
+      {message.status === "delivered" && (
+        <BsCheckAll className="text-gray-400" />
+      )}
+      {message.status === "seen" && (
+        <BsCheckAll className="text-blue-500" />
+      )}
+    </span>
+  )}
+</div>
+
         </div>
         <div className="relative cursor-pointer text-md text-slate-500 hover:text-slate-800 dark:hover:text-slate-300">
           <OutsideClickHandler onOutsideClick={() => setShowMessageMenu(false)}>

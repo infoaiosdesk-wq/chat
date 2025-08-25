@@ -97,6 +97,8 @@ const emitSocketEvent = (
 ): void => {
   const io = req.app.get("io") as Namespace;
   io.in(roomId).emit(event, payload);
+  
 };
+
 
 export { initSocketIo, emitSocketEvent };

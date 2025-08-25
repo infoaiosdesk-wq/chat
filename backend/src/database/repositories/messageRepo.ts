@@ -106,6 +106,13 @@ const getStructuredMessages = (messageId: Types.ObjectId) => {
     ...chatMessageCommonAggregator(),
   ]);
 };
+const updateMessageFields = (
+  id: Types.ObjectId,
+  update: any
+): Promise<Message | null> => {
+  return MessageModel.findByIdAndUpdate(id, update, { new: true });
+};
+
 
 export default {
   getAllMessagesAggregated,
@@ -116,4 +123,5 @@ export default {
   deleteMessageById,
   deleteAllMessagesOfChatId,
   getLastMessage,
+   updateMessageFields, 
 };
