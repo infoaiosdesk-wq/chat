@@ -1,0 +1,177 @@
+@import url("https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap");
+
+@font-face {
+  font-family: 'HelveticaLight';
+  src: url('/fonts/helvetica-light.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Helvetica';
+  src: url('/fonts/Helvetica.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Roboto';
+  src: url('/fonts/Roboto_SemiCondensed-Light.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+.side-menu {
+  border-right: 1px solid #1c1e2127;
+}
+
+.left-chat-container {
+  border-right: 1px solid #1c1e215b;
+}
+
+.profile-pic {
+  border: 1px solid #1c1e2127;
+}
+
+.form-container {
+  border: 1px solid #1c1e2127;
+}
+
+.sign-up {
+  border: 1px solid #1C1E21;
+  background-color: transparent;
+}
+
+.login-container {
+  border: 1px solid #1c1e2127;
+}
+
+.search-bar {
+  border: 1px solid transparent;
+}
+
+.search-bar:hover {
+  border: 1px solid #1c1e2147;
+}
+
+/* active chat */
+.profile-pic-leftsidebar {
+  border: 1px solid #1c1e2116;
+}
+
+
+/* add chat / searched chat */
+.profile-pic-leftsidebar {
+  border: 1px solid #1c1e2165;
+}
+
+.search-bar-chat-profile {
+  border: 1px solid #1c1e214f;
+}
+
+.profile-pic-chatsection {
+  border: 1px solid #1c1e2169;
+}
+
+/* Tail for received messages (bottom center) */
+.bubble-tail-bottom-left::after {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  left: -10px; /* Adjust this to align with bubble's horizontal position */
+  width: 0;
+  height: 0;
+  border: 10px solid transparent;
+  border-top-color: #ffffff; /* Match bg-backgroundLight3 */
+}
+
+/* Tail for sent messages (bottom center) */
+.bubble-tail-bottom-right::after {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  right:  -10px; /* Adjust this to align with bubble's horizontal position */
+  width: 0;
+  height: 0;
+  border: 10px solid transparent;
+  border-top-color: #D9FDD3; /* Match bg-background_chat_card1 */
+}
+
+/*  */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* --font-poppins: "Poppins", sans-serif; */
+  --font-helvetica: 'Helvetica', sans-serif;
+  --font-helveticalight: 'HelveticaLight', sans-serif;
+
+  --color-greenone: #075e54;
+  --color-greentwo: #128c7e;
+  --color-greenthree: #25d366;
+  --color-greenfour: #dcf8c6;
+  --color-greenfive: #075e54;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* For Chrome, Safari, and Opera */
+::-webkit-scrollbar {
+  width: 4px;
+}
+
+/* For Firefox */
+::-moz-scrollbar {
+  width: 4px;
+}
+
+/* Scrollbar Track */
+::-webkit-scrollbar-track {
+  background: #f1f1f1ce;
+  border-radius: 10px;
+}
+
+/* Scrollbar Handle */
+::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 4px;
+}
+
+/* Scrollbar Handle on hover */
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@layer base {
+  body {
+    @apply font-poppins bg-backgroundLight1;
+  }
+}
+
+@layer utilities {
+  .container-shadow {
+    @apply shadow-[rgba(13, _38, _76, _0.19)_0px_9px_20px];
+  }
+
+  .dark-upper-cont-shadow {
+    -webkit-box-shadow: 0px -14px 35px -18px rgba(0, 0, 0, 0.75);
+    -moz-box-shadow: 0px -14px 35px -18px rgba(0, 0, 0, 0.75);
+    box-shadow: 0px -14px 35px -18px rgba(0, 0, 0, 0.75);
+  }
+
+  .light-upper-cont-shadow {
+    -webkit-box-shadow: 0px -14px 35px -18px rgba(0, 0, 0, 0.38);
+    -moz-box-shadow: 0px -14px 35px -18px rgba(0, 0, 0, 0.38);
+    box-shadow: 0px -14px 35px -18px rgba(0, 0, 0, 0.38);
+  }
+}
