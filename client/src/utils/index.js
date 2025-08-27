@@ -66,13 +66,39 @@ export class LocalStorage {
 
 // a utility function to get the chat object metadata and filter's it and return
 export const getChatObjectMetadata = (chat, currentUser) => {
-  const lastMessage = chat.lastMessage?.content
-    ? chat.lastMessage?.content
-    : chat.lastMessage
-    ? `${chat.lastMessage?.attachments?.length} attachment${
+  let lastMessage = "No messages yet";
+
+  if (chat.lastMessage) {
+    if (
+      chat.lastMessage.content &&
+      isValidJSON(chat.lastMessage.content)
+    ) {
+      const message = JSON.parse(chat.lastMessage.content);
+      if (message.call) {
+        let callMessage;
+        const callType =
+          message.call.type === "video" ? "Video call" : "Audio call";
+        const callStatus = message.call.status;
+
+        if (callStatus === "missed") {
+          callMessage = `Missed ${callType.toLowerCase()}`;
+        } else if (callStatus === "ended") {
+          callMessage = `${callType} ended`;
+        } else {
+          callMessage = `${callType}`;
+        }
+        lastMessage = callMessage;
+      } else {
+        lastMessage = chat.lastMessage.content;
+      }
+    } else if (chat.lastMessage.content) {
+      lastMessage = chat.lastMessage.content;
+    } else if (chat.lastMessage.attachments?.length > 0) {
+      lastMessage = `${chat.lastMessage.attachments.length} attachment${
         chat.lastMessage.attachments.length > 1 ? "s" : ""
-      }`
-    : " No messages yet";
+      }`;
+    }
+  }
 
   if (chat.isGroupChat) {
     // filter the metadata based on the group chat
@@ -81,7 +107,7 @@ export const getChatObjectMetadata = (chat, currentUser) => {
       title: chat.name,
       description: `${chat.participants.length} members joined`,
       lastMessage: chat.lastMessage
-        ? chat.lastMessage.sender?.username + ":" + lastMessage
+        ? chat.lastMessage.sender?.username + ": " + lastMessage
         : lastMessage,
     };
   } else {
